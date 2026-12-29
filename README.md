@@ -3,3 +3,5 @@
 </p>
 
 **Desarrollado por: Msc. Yanet Cesaire Velazquez**
+
+*Nota: Este repositorio es un portafolio de arquitectura y diseño de sistemas de IA. El código fuente es de propiedad privada de la autora.*
