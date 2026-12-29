@@ -41,3 +41,34 @@ el razonamiento semántico y el procesamiento de datos masivos, orquestados bajo
 • 🧠 **Gestión estricta de RAM mediante Carga Perezosa (Lazy Loading):** Diseñado para operar con fluidez en hardware estándar de **16 GB de RAM**. El modelo principal (Meta-Llama-3.1-8B-Instruct_Q4_K_M.gguf) permanece residente en memoria (~5.5 GB), mientras que el modelo de NLP en español (RoBERTuito) se instancia bajo demanda solo cuando se invoca la auditoría de sentimiento, acompañándose de un truncamiento seguro de resultados (LIMIT 50) para proteger los 8.192 tokens de contexto.
 
 • 🛡️ **Desacoplamiento entre consultas dinámicas y reglas de negocio:** Las métricas críticas del Cuadro de Mando Integral (Balanced Scorecard) y los análisis de riesgo legal se encapsulan como herramientas MCP auditables (get_real_scorecard, analyze_debt_and_sentiment) con consultas parametrizadas, mientras que execute_sql queda libre para la exploración ad-hoc mediante lenguaje natural.
+
+
+## 💡 Preguntas y Respuestas Clave de Arquitectura (FAQ Técnico)
+
+**1. ¿Por qué no usar un sistema RAG tradicional (embeddings y búsqueda vectorial) sobre los 10 archivos Excel?**
+
+**Respuesta:** Porque el RAG vectorial está diseñado para buscar similitud semántica en texto no estructurado, pero falla gravemente en operaciones matemáticas y relacionales. Si le pedís a una base vectorial que sume facturas pendientes por país o cruce 4 tablas mediante JOIN, va a recuperar fragmentos parciales y alucinar los totales. Al usar **DuckDB + SQL**, garantizamos precisión matemática determinista al 100%, reservando los modelos de lenguaje únicamente para traducir la intención del usuario a código SQL y analizar las quejas escritas.
+
+**2. ¿Cómo logra un modelo cuantizado de 8B (Llama 3.1 Q4_K_M) no inventar columnas ni equivocarse en los cruces complejos?**
+
+**Respuesta:** Mediante tres mecanismos combinados: primero, al iniciar la sesión, el servidor MCP extrae dinámicamente el esquema exacto de DuckDB y se lo inyecta en el system prompt junto con un glosario corto de negocio; segundo, se opera con temperatura baja (0.1) para maximizar el determinismo; y tercero, cuenta con un **bucle de auto-corrección** donde, si DuckDB rechaza una consulta por sintaxis, el modelo lee el mensaje de error exacto y reescribe el SQL antes de contestar.
+
+**3. ¿Por qué combinar Llama 3.1 con RoBERTuito en lugar de pedirle al propio Llama que clasifique el sentimiento de los reclamos?**
+
+**Respuesta:** Por especialización y eficiencia de contexto. Pasar cientos de transcripciones de reclamos a través de un LLM generativo consume miles de tokens y ralentiza la respuesta en CPU/GPU local. Al delegar esa tarea a **RoBERTuito** (pysentimiento/robertuito-sentiment-analysis), un encoder especializado en español de apenas ~435 MB, obtenemos clasificación de sentimiento con puntaje de confianza probabilístico en milisegundos, permitiendo filtrar solo los casos de **riesgo de litigio ALTO** antes de que Llama redacte el informe ejecutivo.
+
+**4. ¿Cómo se evita que el sistema colapse la memoria en una laptop estándar de 16 GB de RAM?**
+
+**Respuesta:** Aplicando ingeniería estricta de recursos en tres frentes: (1) se eliminó Pandas por completo ingiriendo los datos de forma columnar directamente en DuckDB; (2) el modelo generativo se cachea en memoria una sola vez (@st.cache_resource) mientras que el modelo de sentimiento utiliza **Carga Perezosa (Lazy Loading)**, ocupando 0 MB hasta el instante en que se invoca; y (3) el servidor MCP aplica un truncamiento automático (LIMIT 50) en las consultas abiertas para evitar desbordar los 8.192 tokens de contexto.
+
+**5. ¿Qué ventaja real aporta usar Model Context Protocol (MCP) en un entorno 100% local?**
+
+**Respuesta:** Desacopla por completo los datos de la interfaz y del modelo de IA. Toda la lógica de acceso a DuckDB, seguridad SQL y ejecución de NLP vive encapsulada en mi_servidor_mcp.py. Esto permite que exactamente el mismo motor alimente hoy una consola en Python puro, un tablero web en Streamlit o, a futuro, cualquier cliente compatible con MCP (como Claude Desktop o un orquestador multi-agente) sin reescribir una sola línea de acceso a datos.
+
+**6. ¿En qué momento este diseño en Python puro debería migrar hacia LangGraph o FastAPI?**
+
+**Respuesta:** El bucle cíclico actual en Python puro es óptimo para un analista local de baja latencia sin cajas negras. La migración a **LangGraph** se justificaría únicamente si el proyecto escalara a flujos multi-agente complejos que requieran persistencia de sesiones en base de datos (Checkpointing) o pausas obligatorias de aprobación humana (Human-in-the-loop) antes de modificar registros; mientras que **FastAPI** se sumaría si múltiples usuarios concurrentes necesitaran consultar el modelo local mediante colas asíncronas.
+
+
+
+
