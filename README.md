@@ -69,6 +69,60 @@ el razonamiento semántico y el procesamiento de datos masivos, orquestados bajo
 
 **Respuesta:** El bucle cíclico actual en Python puro es óptimo para un analista local de baja latencia sin cajas negras. La migración a **LangGraph** se justificaría únicamente si el proyecto escalara a flujos multi-agente complejos que requieran persistencia de sesiones en base de datos (Checkpointing) o pausas obligatorias de aprobación humana (Human-in-the-loop) antes de modificar registros; mientras que **FastAPI** se sumaría si múltiples usuarios concurrentes necesitaran consultar el modelo local mediante colas asíncronas.
 
+## 🏛️ CoreAnalytics MCP: Arquitectura de Inteligencia Analítica Local
+
+He diseñado y desarrollado un motor analítico híbrido de ejecución 100% local, capaz de unificar el análisis relacional estructurado **(SQL en DuckDB)**, la clasificación semántica de riesgo en español **(NLP con RoBERTuito)** y la síntesis ejecutiva (Llama 3.1 8B) bajo el estándar abierto **Model Context Protocol (MCP)**. La arquitectura está cimentada en principios estrictos de eficiencia de memoria, determinismo matemático y costo operativo cero. A continuación, se detalla el desglose técnico organizado por sus cinco capas de valor:
+
+**1. 🧠 Capa de Inteligencia y Herramientas Especializadas (MCP Tools)**
+
+CoreAnalytics MCP desacopla el razonamiento lingüístico del cálculo pesado mediante herramientas especializadas expuestas por el servidor MCP:
+
+• 📊 **SQL Data Expert (execute_sql):** Motor de generación dinámica de consultas analíticas sobre 10 tablas corporativas, capaz de armar cruces relacionales (INNER JOIN / LEFT JOIN), agregaciones financieras y cálculos aritméticos con capacidad de **Self-Healing** (auto-corrección de sintaxis ante errores de DuckDB).
+
+• 🎯 **Balanced Scorecard Engine (get_real_scorecard):** Evaluador ejecutivo determinista que consolida en tiempo real las cuatro perspectivas estratégicas (Financiera, Clientes, Procesos Internos y Riesgo/Control) calculando semáforos operativos (VERDE, AMARILLO, ROJO) directamente desde los orígenes de datos.
+
+• ⚖️ **Legal & Sentiment Risk Auditor (analyze_debt_and_sentiment):** Pipeline híbrido que cruza facturas impagas con reclamos abiertos en DuckDB y aplica el modelo **RoBERTuito** (pysentimiento/robertuito-sentiment-analysis) para detectar polaridad negativa (NEG) y clasificar el riesgo de litigio (ALTO / MODERADO) con puntaje de confianza probabilístico.
+
+• 🗺️ **Dynamic Schema Mapper (list_available_tables):** Inspector de metadatos que extrae en tiempo real los nombres de tablas, tipos de datos y valores de ejemplo reales (SELECT DISTINCT) para anclar el contexto del modelo y evitar alucinaciones de columnas.
+
+
+2. 🏗️ Capa de Orquestación y Razonamiento: El Cerebro Local
+
+El control central coordina el flujo entre el lenguaje natural y la ejecución de herramientas sin depender de frameworks "caja negra":
+• 🤖 Orquestador Agéntico en Python Puro: Bucle cíclico de razonamiento (inspirado en máquinas de estados tipo LangGraph) construido directamente sobre el SDK oficial de mcp y llama-cpp-python, operando con el modelo cuantizado Meta-Llama-3.1-8B-Instruct_Q4_K_M.gguf.
+• 🔄 Auto-Corrección Autónoma (Self-Healing Loop): Ante cualquier fallo de sintaxis o de nomenclatura SQL, DuckDB devuelve el diagnóstico exacto al historial de mensajes; el agente lee su propio error, reescribe la consulta y reintenta la ejecución antes de emitir una respuesta.
+• 🧭 Enrutamiento Híbrido Inteligente: Combina el enrutamiento determinista para consultas ejecutivas críticas (Balanced Scorecard) con Function Calling dinámico (tool_choice="auto") para exploración abierta y auditoría de sentimiento.
+
+3. 🦆 Capa de Datos y Motor Analítico (Zero-Overhead OLAP)
+
+Diseñada para procesar múltiples fuentes corporativas sin cuellos de botella de memoria:
+• ⚡ DuckDB In-Process (Cero Pandas): Ingesta nativa en memoria RAM de los 10 archivos corporativos (Ventas, CRM, Logística, Inventario, Reclamos, Presupuesto CapEx/OpEx, RRHH, Proveedores, Marketing y Auditoría) mediante read_csv_auto y st_read, eliminando la sobrecarga de DataFrames intermedios.
+• 🚫 Contexto Protegido (Zero Data-Dumping): Prohibición arquitectónica de inyectar filas crudas en la ventana de contexto del LLM; únicamente viajan los esquemas de metadatos y los resultados agregados (con truncamiento seguro a 50 filas máximo).
+
+4. 💰 Capa de Eficiencia de Recursos y Privacidad (Local FinOps)
+
+Optimización extrema para operar con fluidez en hardware estándar (16 GB de RAM) sin costos de nube:
+• 💸 Costo Operativo Cero & Soberanía de Datos: Al correr 100% on-premise (sin APIs externas de pago por token), garantiza privacidad total sobre información financiera sensible y elimina costos recurrentes de inferencia.
+• 🧠 Gestión Inteligente de Memoria (Lazy Loading & Caching): El modelo principal Llama 3.1 se instancia una única vez en memoria mediante @st.cache_resource, mientras que RoBERTuito (~435 MB) utiliza carga perezosa bajo demanda, ocupando 0 MB de RAM hasta el instante en que se solicita un análisis de sentimiento.
+• 🛡️ Blindaje Parametrizado: Validación estricta de entradas en las herramientas MCP y uso de consultas parametrizadas (?) para evitar inyecciones SQL o filtros malformados generados por el LLM.
+
+5. 🎨 Interfaz Ejecutiva (Control Plane en Streamlit)
+
+Experiencia visual interactiva orientada a la toma de decisiones de directorio:
+• 🚦 Dashboard de Cuadro de Mando Integral: Visualización inmediata de KPIs clave con indicadores de semáforo en tiempo real.
+• 📈 Analítica Visual Dinámica: Gráficos interactivos generados con Plotly (facturación por país y distribución de cartera por estado de pago).
+• 🎛️ Simulador Financiero What-If & Exportación: Controles deslizantes interactivos para proyectar escenarios de recupero de deuda y crecimiento de ventas recalculando el semáforo financiero al instante, junto con exportación directa de KPIs a CSV.
+• 💬 Asesor Ejecutivo Integrado: Chat conversacional con trazabilidad visible de las consultas SQL ejecutadas y del motor NLP activado.
+
+
+💼 Resumen de Competencias Validadas:
+
+CoreAnalytics MCP demuestra mi capacidad técnica para:
+1. Diseñar Arquitecturas Agénticas Desacopladas: Implementación real del estándar Model Context Protocol (MCP) conectando motores analíticos con modelos locales.
+2. Optimizar Inferencia en Hardware Restringido: Ejecución fluida de LLMs cuantizados (.gguf) y modelos NLP especializados en 16 GB de RAM mediante Lazy Loading y caching.
+3. Garantizar Determinismo en Analítica con IA: Eliminación de alucinaciones numéricas mediante DuckDB como fuente única de verdad y bucles de auto-corrección SQL.
+4. Construir Productos de Datos End-to-End: Desde la ingesta de múltiples fuentes crudas hasta un tablero ejecutivo interactivo con simulación financiera en Streamlit y Plotly.
+
 
 
 
